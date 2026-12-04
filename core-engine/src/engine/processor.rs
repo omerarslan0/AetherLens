@@ -1,3 +1,7 @@
+// tonic's generated service traits return Result<_, tonic::Status>, which
+// clippy flags as a large error type; that signature is fixed by tonic.
+#![allow(clippy::result_large_err)]
+
 use std::pin::Pin;
 use std::sync::Arc;
 use std::time::{SystemTime, UNIX_EPOCH};
