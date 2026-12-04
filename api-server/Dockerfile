@@ -1,25 +1,25 @@
+# Build from the repository root so shared/proto is in the build context:
+#   docker build -f api-server/Dockerfile .
+
 # Build Stage
 FROM mcr.microsoft.com/dotnet/sdk:8.0 AS build
 WORKDIR /src
 
-# Copy csproj and restore
-COPY ["apex-backend.csproj", "./"]
-RUN dotnet restore "apex-backend.csproj"
+# Restore first so the package layer is cached between source changes
+COPY api-server/AetherLens.Api.csproj api-server/
+RUN dotnet restore api-server/AetherLens.Api.csproj
 
-# Copy everything else and build
-COPY . .
-RUN dotnet publish "apex-backend.csproj" -c Release -o /app/publish
+COPY shared ./shared
+COPY api-server ./api-server
+RUN dotnet publish api-server/AetherLens.Api.csproj -c Release -o /app/publish --no-restore /p:UseAppHost=false
 
 # Runtime Stage
 FROM mcr.microsoft.com/dotnet/aspnet:8.0
 WORKDIR /app
 COPY --from=build /app/publish .
 
-# Expose ports
+ENV ASPNETCORE_URLS=http://+:5000
+ENV ConnectionStrings__LocalDb="Data Source=aether.db"
 EXPOSE 5000
 
-# Set environment variables
-ENV ASPNETCORE_URLS=http://+:5000
-ENV ConnectionStrings__LocalDb="Data Source=guardian.db"
-
-ENTRYPOINT ["dotnet", "apex-backend.dll"]
+ENTRYPOINT ["dotnet", "AetherLens.Api.dll"]

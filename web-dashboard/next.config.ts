@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   reactStrictMode: true,
+  // Emit .next/standalone for the Docker image
+  output: "standalone",
   // Allow accessing the dev server from local network IPs
   // experimental: {
   //   // This is needed to prevent "Cross origin request detected" warnings when accessing via IP

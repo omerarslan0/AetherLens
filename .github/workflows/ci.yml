@@ -75,13 +75,18 @@ jobs:
     - name: Setup .NET
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 8.0.x
+        dotnet-version: |
+          8.0.x
+          10.0.x
         
     - name: Restore Dependencies
       run: cd api-server && dotnet restore
       
     - name: Build
       run: cd api-server && dotnet build --no-restore --configuration Release
+
+    - name: Test
+      run: dotnet test AetherLens.Tests --configuration Release
 
   build-nextjs:
     name: Build Next.js Dashboard
@@ -104,3 +109,12 @@ jobs:
       
     - name: Build
       run: cd web-dashboard && npm run build
+
+  docker:
+    name: Build Docker Images
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Build all services
+      run: docker compose build

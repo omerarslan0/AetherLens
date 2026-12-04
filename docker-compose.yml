@@ -1,6 +1,8 @@
 services:
   core-engine:
-    build: ./core-engine
+    build:
+      context: .
+      dockerfile: core-engine/Dockerfile
     environment:
       - CORE_GRPC_HOST=0.0.0.0
       - CORE_GRPC_PORT=50051
@@ -11,10 +13,12 @@ services:
       - aether-net
 
   api-server:
-    build: ./api-server
+    build:
+      context: .
+      dockerfile: api-server/Dockerfile
     environment:
       - ASPNETCORE_ENVIRONMENT=Production
-      - CoreService__GrpcUrl=http://core-engine:50051
+      - Core__GrpcTarget=http://core-engine:50051
       - ConnectionStrings__LocalDb=Data Source=/data/aether.db
     ports:
       - "5000:5000"

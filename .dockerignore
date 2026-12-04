@@ -1,0 +1,7 @@
+.git
+**/target
+**/bin
+**/obj
+**/node_modules
+**/.next
+npcap-sdk

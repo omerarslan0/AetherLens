@@ -28,6 +28,8 @@ use tokio::task::JoinHandle;
 #[cfg(not(feature = "packet-capture"))]
 use tokio::time::{sleep, Duration};
 
+#[cfg(feature = "packet-capture")]
+use crate::engine::detection::score_suspicious;
 use crate::models::common::{CapturedPacket, SuspiciousConnection};
 #[cfg(feature = "packet-capture")]
 use crate::network::process_map::ProcessCache;
@@ -128,20 +130,20 @@ async fn run_sniffer_loop(
     let channel = match datalink::channel(&interface, cfg) {
         Ok(Ethernet(_, rx)) => rx,
         Ok(_) => {
-            eprintln!("[apex_core] unsupported datalink channel type");
+            eprintln!("[aether_core] unsupported datalink channel type");
             return;
         }
         Err(err) => {
-            eprintln!("[apex_core] failed to open datalink channel: {err}");
+            eprintln!("[aether_core] failed to open datalink channel: {err}");
             return;
         }
     };
 
-    eprintln!("[apex_core] packet capture running on {}", interface.name);
+    eprintln!("[aether_core] packet capture running on {}", interface.name);
 
     tokio::task::spawn_blocking(move || {
         let mut rx = channel;
-        eprintln!("[apex_core] Capture loop started. Waiting for packets...");
+        eprintln!("[aether_core] Capture loop started. Waiting for packets...");
 
         while let Ok(frame) = rx.next() {
             let Some(packet) = parse_packet(frame, &local_ips, &process_cache) else {
@@ -168,7 +170,7 @@ async fn run_sniffer_loop(
     _packet_tx: mpsc::Sender<CapturedPacket>,
     _suspicious_tx: mpsc::Sender<SuspiciousConnection>,
 ) {
-    eprintln!("[apex_core] packet capture disabled (enable feature 'packet-capture')");
+    eprintln!("[aether_core] packet capture disabled (enable feature 'packet-capture')");
     loop {
         sleep(Duration::from_secs(30)).await;
     }
@@ -361,78 +363,5 @@ fn resolve_process_label(
         let _ = local_port;
         let _ = process_cache;
         CompactString::from("system")
-    }
-}
-
-#[cfg(feature = "packet-capture")]
-fn score_suspicious(packet: &CapturedPacket) -> Option<SuspiciousConnection> {
-    if !packet.outbound {
-        return None;
-    }
-
-    let port = packet
-        .remote_addr
-        .rsplit(':')
-        .next()
-        .and_then(|p| p.parse::<u16>().ok())
-        .unwrap_or_default();
-
-    let (reason, score) = match port {
-        23 => ("Outbound Telnet attempt", 0.96),
-        445 => ("Outbound SMB connection", 0.92),
-        3389 => ("Outbound RDP session", 0.85),
-        6667 => ("Outbound IRC channel", 0.88),
-        _ => return None,
-    };
-
-    Some(SuspiciousConnection {
-        process: packet.process.clone(),
-        remote_addr: packet.remote_addr.clone(),
-        reason: CompactString::from(reason),
-        score,
-        timestamp: packet.timestamp,
-    })
-}
-
-#[cfg(test)]
-mod tests {
-    use super::*;
-    use compact_str::CompactString;
-
-    #[test]
-    #[cfg(feature = "packet-capture")]
-    fn test_score_suspicious_telnet() {
-        let packet = CapturedPacket {
-            process: CompactString::from("test_process.exe"),
-            local_addr: CompactString::from("192.168.1.10:12345"),
-            remote_addr: CompactString::from("1.2.3.4:23"),
-            protocol: CompactString::from("TCP"),
-            bytes: 64,
-            timestamp: 123456789,
-            outbound: true,
-        };
-
-        let result = score_suspicious(&packet);
-        assert!(result.is_some());
-        let sus = result.unwrap();
-        assert_eq!(sus.reason, "Outbound Telnet attempt");
-        assert_eq!(sus.score, 0.96);
-    }
-
-    #[test]
-    #[cfg(feature = "packet-capture")]
-    fn test_score_suspicious_safe_port() {
-        let packet = CapturedPacket {
-            process: CompactString::from("chrome.exe"),
-            local_addr: CompactString::from("192.168.1.10:12345"),
-            remote_addr: CompactString::from("8.8.8.8:443"),
-            protocol: CompactString::from("TCP"),
-            bytes: 128,
-            timestamp: 123456789,
-            outbound: true,
-        };
-
-        let result = score_suspicious(&packet);
-        assert!(result.is_none());
     }
 }

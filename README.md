@@ -1,10 +1,10 @@
 # AetherLens 👁️
 
 ![License](https://img.shields.io/badge/license-MIT-blue.svg)
-![Build Status](https://img.shields.io/github/actions/workflow/status/sehawq/AetherLens/ci.yml?branch=main)
+![Build Status](https://img.shields.io/github/actions/workflow/status/omerarslan0/AetherLens/ci.yml?branch=main)
 ![Rust](https://img.shields.io/badge/Core-Rust_1.80-orange.svg?logo=rust)
 ![.NET](https://img.shields.io/badge/Backend-.NET_8.0-purple.svg?logo=dotnet)
-![Next.js](https://img.shields.io/badge/Frontend-Next.js_14-black.svg?logo=next.js)
+![Next.js](https://img.shields.io/badge/Frontend-Next.js_15-black.svg?logo=next.js)
 
 **AetherLens** is a next-generation network traffic analysis platform designed for real-time visualization and security anomaly detection. By leveraging a high-performance **Rust** core engine, a scalable **.NET 8** backend, and a reactive **Next.js** dashboard, AetherLens bridges the gap between low-level packet capture and high-level security insights.
 
@@ -12,11 +12,8 @@
 
 ## 🚀 Key Features
 
-- **⚡ Zero-Copy Packet Capture:** Rust-based engine uses `libpnet` to process packets at line rate with minimal CPU overhead.
-- **🛡️ Real-Time Anomaly Detection:**
-  - **Port Scan Detection:** Identifies Nmap-style SYN scans and connect scans.
-  - **Protocol Mismatch:** Flags traffic where the application protocol doesn't match the standard port (e.g., HTTP on port 22).
-  - **Suspicious Outbound:** Detects connections to known C2 ports or unusual protocols (IRC, Telnet).
+- **⚡ Native Packet Capture:** Rust engine built on `pnet` (Npcap on Windows, libpcap on Linux), with per-process attribution of each connection.
+- **🛡️ Real-Time Suspicious-Connection Alerts:** Flags outbound Telnet (23), SMB (445), RDP (3389) and IRC (6667) connections, each with a reason and a confidence score.
 - **📊 Interactive War Room:**
   - 60 FPS real-time charts powered by SignalR and MessagePack.
   - Live process-level bandwidth tracking.
@@ -34,7 +31,7 @@ AetherLens follows a strict separation of concerns:
 
 1.  **Core Engine (`aether_core`)**: Rust service running as a privileged process to capture packets.
 2.  **Backend API (`AetherLens.Api`)**: .NET 8 service that aggregates streams and manages client state.
-3.  **Dashboard (`web-dashboard`)**: Next.js 14 application for visualization.
+3.  **Dashboard (`web-dashboard`)**: Next.js 15 application for visualization.
 
 For a deep dive into the system design, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
@@ -45,14 +42,22 @@ For a deep dive into the system design, see [ARCHITECTURE.md](ARCHITECTURE.md).
 - **[Npcap](https://nmap.org/npcap/)** (Install with "WinPcap API-compatible Mode" checked)
 - **Rust Toolchain** (`rustup`)
 - **.NET 8 SDK**
-- **Node.js 18+**
+- **Node.js 20+**
+
+### Run with Docker (demo mode)
+
+```bash
+docker compose up --build
+```
+
+Then open http://localhost:3000.
 
 ### Installation
 
 1.  **Clone the repository:**
     ```bash
-    git clone https://github.com/sehawq/aether-lens.git
-    cd aether-lens
+    git clone https://github.com/omerarslan0/AetherLens.git
+    cd AetherLens
     ```
 
 2.  **Setup Npcap SDK:**
@@ -73,12 +78,12 @@ For a deep dive into the system design, see [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 🧪 Testing
 
-We maintain a high standard of code quality with comprehensive test suites.
+CI runs both suites on every push and pull request.
 
 ### Core Engine (Rust)
 ```bash
 cd core-engine
-cargo test --features packet-capture
+cargo test
 ```
 
 ### Backend API (.NET)
@@ -90,11 +95,13 @@ dotnet test
 ## 🗺️ Roadmap
 
 - [x] Real-time Packet Capture (Windows/Npcap)
-- [x] Basic Anomaly Detection (Port Scans)
+- [x] Suspicious outbound connection alerts (Telnet, SMB, RDP, IRC)
 - [x] Live Dashboard with SignalR
 - [ ] **Linux Support** (eBPF / AF_PACKET)
 - [ ] **PCAP Replay** (Analyze historical capture files)
-- [ ] **Docker Support** (Containerized deployment)
+- [x] Docker Compose (demo mode)
+- [ ] **Port Scan Detection** (SYN and connect scans)
+- [ ] **Protocol/Port Mismatch Detection**
 - [ ] **Plugin System** (WASM-based detection rules)
 
 ## 🤝 Contributing

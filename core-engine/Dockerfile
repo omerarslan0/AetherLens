@@ -1,11 +1,15 @@
-# Build Stage
-FROM rust:1.80-slim-bookworm as builder
-WORKDIR /app
+# Build from the repository root so shared/proto is in the build context:
+#   docker build -f core-engine/Dockerfile .
 
-# Install build dependencies
+# Build Stage
+FROM rust:1-slim-bookworm AS builder
+WORKDIR /src
+
 RUN apt-get update && apt-get install -y libpcap-dev pkg-config protobuf-compiler && rm -rf /var/lib/apt/lists/*
 
-COPY . .
+COPY shared ./shared
+COPY core-engine ./core-engine
+WORKDIR /src/core-engine
 
 # Build with features for Linux packet capture
 RUN cargo build --release --features "packet-capture libpcap"
@@ -14,14 +18,12 @@ RUN cargo build --release --features "packet-capture libpcap"
 FROM debian:bookworm-slim
 WORKDIR /app
 
-# Install runtime dependencies
 RUN apt-get update && apt-get install -y libpcap0.8 && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /app/target/release/apex_core .
+COPY --from=builder /src/core-engine/target/release/aether_core .
 
-# Default env vars
 ENV CORE_GRPC_HOST=0.0.0.0
 ENV CORE_GRPC_PORT=50051
 ENV DEMO_MODE=true
 
-CMD ["./apex_core"]
+CMD ["./aether_core"]
